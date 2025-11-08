@@ -1,0 +1,31 @@
+አላግባብ መጠቀምን ሪፖርት ያድርጉ
+ተጨማሪ ለመረዳት
+በየ5 ደቂቃው በራስ-ሰር ይዘምናል
+This is an example document showing the format of the input data for the coding assessment exercise.
+x-coordinate
+Character
+y-coordinate
+0
+█
+0
+0
+█
+1
+0
+█
+2
+1
+▀
+1
+1
+▀
+2
+2
+▀
+1
+2
+▀
+2
+3
+▀
+2
