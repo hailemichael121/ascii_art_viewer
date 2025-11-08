@@ -30,44 +30,56 @@ class SimpleTextParser(HTMLParser):
 def extract_ascii_from_table(lines):
     """
     Extract and render ASCII art from coordinate table format.
+    Handles header marker and builds a proper Cartesian quadrant grid
+    with y=0 at the bottom.
     """
-    # Find the actual coordinate data by looking for the pattern
-    points = []
-    i = 0
+    # Find table header marker
+    table_start = -1
+    for i in range(len(lines) - 2):
+        if (lines[i].lower() == "x-coordinate" and
+            lines[i + 1].lower() == "character" and
+                lines[i + 2].lower() == "y-coordinate"):
+            table_start = i
+            break
 
+    if table_start == -1:
+        console.print("[red]Header not found in table.[/red]")
+        return None
+
+    # Process table rows starting after header
+    points = []
+    i = table_start + 3
     while i + 2 < len(lines):
         try:
-            # Look for pattern: number, character, number
             x = int(lines[i])
             char = lines[i + 1]
             y = int(lines[i + 2])
-
-            # Only accept valid ASCII art characters
-            if char and len(char) == 1:
-                points.append((x, y, char))
-                i += 3
-            else:
-                i += 1
+            points.append((x, y, char))
+            i += 3
         except (ValueError, IndexError):
-            i += 1
-            continue
+            break
 
     if not points:
         return None
 
-    # Calculate grid dimensions
-    max_x = max(x for x, _, _ in points) if points else 0
-    max_y = max(y for _, y, _ in points) if points else 0
+    # Determine grid size
+    max_x = max(x for x, _, _ in points)
+    max_y = max(y for _, y, _ in points)
 
-    # Create and fill grid
+    # Create empty grid (rows = max_y+1, columns = max_x+1)
     grid = [[" " for _ in range(max_x + 1)] for _ in range(max_y + 1)]
 
+    # Place characters at coordinates
     for x, y, char in points:
-        if 0 <= y <= max_y and 0 <= x <= max_x:
-            grid[y][x] = char
+        if 0 <= x <= max_x and 0 <= y <= max_y:
+            grid[y][x] = char  # grid[y][x] keeps correct quadrant mapping
 
-    # Convert grid to string
-    return "\n".join("".join(row) for row in grid)
+    # Render grid in proper Cartesian orientation (y=0 at bottom)
+    result = []
+    for row in reversed(grid):  # reverse rows to make y=0 at bottom
+        result.append("".join(row))
+
+    return "\n".join(result)
 
 
 def clear_screen():
@@ -88,7 +100,7 @@ def fetch_ascii_art(url):
             TextColumn("[progress.description]{task.description}"),
             transient=True
         ) as progress:
-            task = progress.add_task("Downloading...", total=None)
+            progress.add_task("Downloading...", total=None)
             response = requests.get(url, timeout=10)
             response.raise_for_status()
 
@@ -96,10 +108,7 @@ def fetch_ascii_art(url):
         parser = SimpleTextParser()
         parser.feed(response.text)
 
-        # Debug: Show the coordinate data we found
-        console.print("[yellow]Looking for coordinate data...[/yellow]")
-
-        # Try to render as table
+        # Render ASCII art
         ascii_art = extract_ascii_from_table(parser.text_content)
 
         if ascii_art:
@@ -109,24 +118,6 @@ def fetch_ascii_art(url):
         else:
             console.print(
                 "[red]Could not parse ASCII art from the document.[/red]")
-            console.print(
-                "\n[yellow]Looking for coordinate patterns in raw data:[/yellow]")
-
-            # Show the specific coordinate data we're looking for
-            for i, line in enumerate(parser.text_content):
-                if i >= 10 and i < 30:  # Show lines around the coordinate data
-                    try:
-                        # Check if this could be part of coordinate data
-                        if (i + 2 < len(parser.text_content) and
-                            line.isdigit() and
-                            len(parser.text_content[i + 1]) == 1 and
-                                parser.text_content[i + 2].isdigit()):
-                            console.print(
-                                f"{i:2}: {line} → {parser.text_content[i+1]} → {parser.text_content[i+2]}")
-                        else:
-                            console.print(f"{i:2}: {line}")
-                    except (IndexError, ValueError):
-                        console.print(f"{i:2}: {line}")
 
         console.print("\n[magenta]Press Enter to return to menu...[/magenta]")
         input()
@@ -134,8 +125,8 @@ def fetch_ascii_art(url):
     except requests.exceptions.RequestException as error:
         console.print(f"[red]Network error: {error}[/red]")
         input("\n[magenta]Press Enter to return...[/magenta]")
-    except Exception as error:
-        console.print(f"[red]Error: {error}[/red]")
+    except (ValueError, IndexError, KeyError) as error:
+        console.print(f"[red]Processing error: {error}[/red]")
         input("\n[magenta]Press Enter to return...[/magenta]")
 
 
@@ -157,9 +148,8 @@ def main():
         console.print("[yellow]Choose an option:[/yellow]")
         console.print("1. Run Test (F ASCII)")
         console.print("2. Run Challenge (Task)")
-        console.print("3. Paste Custom URL")
-        console.print("4. Clear Screen")
-        console.print("5. Exit\n")
+        console.print("3. Clear Screen")
+        console.print("4. Exit\n")
 
         choice = input("Enter your choice: ").strip()
 
@@ -168,15 +158,8 @@ def main():
         elif choice == "2":
             fetch_ascii_art(challenge_url)
         elif choice == "3":
-            url = input("\nPaste your Google Doc public URL: ").strip()
-            if url:
-                fetch_ascii_art(url)
-            else:
-                console.print("[red]Invalid input.[/red]")
-                time.sleep(1)
-        elif choice == "4":
             clear_screen()
-        elif choice == "5":
+        elif choice == "4":
             clear_screen()
             console.print("[green]Exiting... Goodbye![/green]")
             time.sleep(1)
