@@ -1,0 +1,39 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# macOS / Linux / Windows stuff
+.DS_Store
+Thumbs.db
+
+# IDE / editor junk
+.vscode/
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# Logs & temp
+*.log
+*.tmp
+*.bak
+
+# Local config / env files
+.env
+*.env
+
+# Build / distribution
+build/
+dist/
+*.egg-info/
+
+# History folder (optional if you don’t want to track generated results)
+history/
+
+# Rich text rendering cache
+.cache/
